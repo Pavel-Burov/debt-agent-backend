@@ -1,0 +1,31 @@
+version: '3.8'
+
+services:
+  debt-backend:
+    build: .
+    ports:
+      - "3001:3001"
+    environment:
+      - NODE_ENV=production
+      - DATABASE_URL=postgresql://debt_user:debt_password@postgres:5432/debt_cancellation
+      - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN}
+      - TELEGRAM_PROMO_CHAT_ID=${TELEGRAM_PROMO_CHAT_ID}
+      - TELEGRAM_GENERAL_CHAT_ID=${TELEGRAM_GENERAL_CHAT_ID}
+    depends_on:
+      - postgres
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:15-alpine
+    environment:
+      - POSTGRES_DB=debt_cancellation
+      - POSTGRES_USER=debt_user
+      - POSTGRES_PASSWORD=debt_password
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5433:5432"
+    restart: unless-stopped
+
+volumes:
+  postgres_data:

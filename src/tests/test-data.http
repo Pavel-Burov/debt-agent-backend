@@ -1,0 +1,92 @@
+### Health Check
+GET http://localhost:3001/health
+
+### Create Order (Valid)
+POST http://localhost:3001/api/orders
+Content-Type: application/json
+
+{
+  "email": "test@example.com",
+  "amount": 100.00,
+  "promoCode": "WELCOME10"
+}
+
+### Create Order (Without Promo)
+POST http://localhost:3001/api/orders
+Content-Type: application/json
+
+{
+  "email": "user@example.com",
+  "amount": 50.00
+}
+
+### Create Order (Invalid Email)
+POST http://localhost:3001/api/orders
+Content-Type: application/json
+
+{
+  "email": "invalid-email",
+  "amount": 100.00
+}
+
+### Create Order (Negative Amount)
+POST http://localhost:3001/api/orders
+Content-Type: application/json
+
+{
+  "email": "test@example.com",
+  "amount": -10
+}
+
+### Get Order by ID (Replace with actual ID)
+GET http://localhost:3001/api/orders/123e4567-e89b-12d3-a456-426614174000
+
+### Search Orders
+GET http://localhost:3001/api/orders?email=test@example.com&status=PENDING&page=1&limit=10
+
+### Validate Promo Code (Valid)
+POST http://localhost:3001/api/promo/validate
+Content-Type: application/json
+
+{
+  "code": "WELCOME10"
+}
+
+### Validate Promo Code (Invalid)
+POST http://localhost:3001/api/promo/validate
+Content-Type: application/json
+
+{
+  "code": "INVALID"
+}
+
+### Add Support Message
+POST http://localhost:3001/api/support/messages
+Content-Type: application/json
+
+{
+  "orderId": "123e4567-e89b-12d3-a456-426614174000",
+  "message": "Помогите с заказом, не могу оплатить",
+  "isFromUser": true
+}
+
+### Get Order Messages
+GET http://localhost:3001/api/support/orders/123e4567-e89b-12d3-a456-426614174000/messages
+
+### Get Order with Messages
+GET http://localhost:3001/api/support/orders/123e4567-e89b-12d3-a456-426614174000
+
+### Get Recent Chats
+GET http://localhost:3001/api/support/chats/recent?limit=20
+
+### Update Order Status (Webhook)
+PATCH http://localhost:3001/api/orders/123e4567-e89b-12d3-a456-426614174000/status
+Content-Type: application/json
+
+{
+  "status": "PAID",
+  "paymentId": "payment_123456"
+}
+
+### Get Order Statistics
+GET http://localhost:3001/api/orders/admin/stats

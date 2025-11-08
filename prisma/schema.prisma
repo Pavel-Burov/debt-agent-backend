@@ -1,0 +1,115 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Order {
+  id           String        @id @default(uuid())
+  email        String
+  currency     String        @default("USD")
+  status       OrderStatus   @default(PENDING)
+  promoCode    String?
+  discount     Float?        @default(0)
+  finalAmount  Float?
+  country      String?
+  ipAddress    String?
+  userAgent    String?
+  paymentId    String?
+  paymentUrl   String?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  paidAt       DateTime?
+  phone        String?
+  state        String?
+  supportChats SupportChat[]
+
+  @@map("orders")
+}
+
+model PromoCode {
+  id           String       @id @default(uuid())
+  code         String       @unique
+  discount     Float
+  discountType DiscountType @default(PERCENTAGE)
+  maxUses      Int?
+  usedCount    Int          @default(0)
+  isActive     Boolean      @default(true)
+  expiresAt    DateTime?
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  @@map("promo_codes")
+}
+
+model SupportAgent {
+  id           String        @id @default(uuid())
+  email        String        @unique
+  name         String
+  password     String
+  role         AgentRole     @default(AGENT)
+  isActive     Boolean       @default(true)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  lastLogin    DateTime?
+  supportChats SupportChat[]
+
+  @@map("support_agents")
+}
+
+model SupportChat {
+  id         String        @id @default(uuid())
+  orderId    String?
+  message    String
+  isFromUser Boolean       @default(true)
+  createdAt  DateTime      @default(now())
+  agentId    String?
+  country    String?
+  email      String?
+  phone      String?
+  state      String?
+  agent      SupportAgent? @relation(fields: [agentId], references: [id])
+  order      Order?        @relation(fields: [orderId], references: [id])
+
+  @@map("support_chats")
+}
+
+model TelegramNotification {
+  id        String           @id @default(uuid())
+  orderId   String
+  type      NotificationType
+  message   String
+  sent      Boolean          @default(false)
+  createdAt DateTime         @default(now())
+  sentAt    DateTime?
+
+  @@map("telegram_notifications")
+}
+
+enum OrderStatus {
+  PENDING
+  PAID
+  CANCELLED
+  REFUNDED
+}
+
+enum DiscountType {
+  PERCENTAGE
+  FIXED
+}
+
+enum NotificationType {
+  PROMO_USED
+  ORDER_CREATED
+  ORDER_PAID
+  ORDER_CANCELLED
+}
+
+enum AgentRole {
+  AGENT
+  ADMIN
+  SUPERVISOR
+}
