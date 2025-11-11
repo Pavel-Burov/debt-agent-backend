@@ -11,6 +11,21 @@ export class GeoService {
     }
   }
 
+  static getGeoData(ip: string): { country?: string; region?: string } | null {
+    try {
+      const geo = geoip.lookup(ip);
+      if (!geo) return null;
+      
+      return {
+        country: geo.country || undefined,
+        region: geo.region || undefined
+      };
+    } catch (error) {
+      console.error('Error getting geo data from IP:', error);
+      return null;
+    }
+  }
+
   static getClientIP(req: any): string {
     return req.headers['x-forwarded-for'] || 
            req.connection.remoteAddress || 

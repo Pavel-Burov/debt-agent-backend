@@ -106,6 +106,7 @@ enum NotificationType {
   ORDER_CREATED
   ORDER_PAID
   ORDER_CANCELLED
+  SITE_VISIT
 }
 
 enum AgentRole {

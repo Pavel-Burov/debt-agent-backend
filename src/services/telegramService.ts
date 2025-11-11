@@ -7,6 +7,8 @@ export class TelegramService {
   private promoChatId: string;
   private generalChatId: string;
 
+  private visitsChatId: string;
+
   constructor() {
     const token = process.env.TELEGRAM_BOT_TOKEN;
     if (!token) {
@@ -16,6 +18,7 @@ export class TelegramService {
     this.bot = new TelegramBot(token, { polling: false });
     this.promoChatId = process.env.TELEGRAM_PROMO_CHAT_ID || '';
     this.generalChatId = process.env.TELEGRAM_GENERAL_CHAT_ID || '';
+    this.visitsChatId = process.env.TELEGRAM_VISITS_CHAT_ID || '';
   }
 
   async sendNotification(data: TelegramNotificationData): Promise<void> {
@@ -95,6 +98,14 @@ export class TelegramService {
                `${orderData.state ? `📍 Штат: ${orderData.state}\n` : ''}` +
                `🆔 ID: ${data.orderId}`;
 
+      case 'SITE_VISIT':
+        return `👁️ <b>Новое посещение сайта</b>\n\n` +
+               `${countryFlag} Страна: ${orderData.country || 'Неизвестно'}\n` +
+               `${orderData.state ? `📍 Штат: ${orderData.state}\n` : ''}` +
+               `${orderData.email ? `📄 Страница: ${orderData.email}\n` : ''}` +
+               `${orderData.phone ? `🔗 Referrer: ${orderData.phone}\n` : ''}` +
+               `🕐 Время: ${new Date().toLocaleString('ru-RU', { timeZone: 'Europe/Moscow' })}`;
+
       default:
         return `📊 Уведомление по заказу ${data.orderId}`;
     }
@@ -104,6 +115,8 @@ export class TelegramService {
     switch (type) {
       case 'PROMO_USED':
         return this.promoChatId;
+      case 'SITE_VISIT':
+        return this.visitsChatId;
       default:
         return this.generalChatId;
     }

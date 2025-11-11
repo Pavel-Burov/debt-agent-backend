@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Тест WebSocket Саппорта</title>
+    <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 24px;
+            margin-bottom: 5px;
+        }
+        
+        .status {
+            display: inline-block;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 12px;
+            margin-top: 10px;
+            background: rgba(255,255,255,0.2);
+        }
+        
+        .status.connected {
+            background: #10b981;
+        }
+        
+        .status.disconnected {
+            background: #ef4444;
+        }
+        
+        .config {
+            padding: 20px;
+            background: #f9fafb;
+            border-bottom: 1px solid #e5e7eb;
+        }
+        
+        .config-group {
+            margin-bottom: 15px;
+        }
+        
+        .config-group:last-child {
+            margin-bottom: 0;
+        }
+        
+        .config-group label {
+            display: block;
+            font-size: 12px;
+            font-weight: 600;
+            color: #6b7280;
+            margin-bottom: 5px;
+            text-transform: uppercase;
+        }
+        
+        .config-group input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+        
+        .config-group button {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        
+        .config-group button:hover {
+            transform: translateY(-2px);
+        }
+        
+        .config-group button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .messages {
+            height: 400px;
+            overflow-y: auto;
+            padding: 20px;
+            background: white;
+        }
+        
+        .message {
+            margin-bottom: 15px;
+            padding: 12px;
+            border-radius: 8px;
+            max-width: 70%;
+            animation: slideIn 0.3s ease;
+        }
+        
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .message.user {
+            background: #dbeafe;
+            margin-left: auto;
+            text-align: right;
+        }
+        
+        .message.agent {
+            background: #f3f4f6;
+        }
+        
+        .message.system {
+            background: #fef3c7;
+            max-width: 100%;
+            text-align: center;
+            font-size: 12px;
+            color: #92400e;
+        }
+        
+        .message-header {
+            font-size: 11px;
+            font-weight: 600;
+            margin-bottom: 5px;
+            color: #6b7280;
+        }
+        
+        .message-text {
+            font-size: 14px;
+            color: #1f2937;
+            word-wrap: break-word;
+        }
+        
+        .message-time {
+            font-size: 10px;
+            color: #9ca3af;
+            margin-top: 5px;
+        }
+        
+        .input-area {
+            padding: 20px;
+            background: #f9fafb;
+            border-top: 1px solid #e5e7eb;
+            display: flex;
+            gap: 10px;
+        }
+        
+        .input-area input {
+            flex: 1;
+            padding: 12px;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+        
+        .input-area button {
+            padding: 12px 24px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        
+        .input-area button:hover:not(:disabled) {
+            transform: translateY(-2px);
+        }
+        
+        .input-area button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        .logs {
+            padding: 20px;
+            background: #1f2937;
+            color: #10b981;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        
+        .log-entry {
+            margin-bottom: 5px;
+            padding: 2px 0;
+        }
+        
+        .log-entry.error {
+            color: #ef4444;
+        }
+        
+        .log-entry.success {
+            color: #10b981;
+        }
+        
+        .log-entry.info {
+            color: #60a5fa;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🧪 Тест WebSocket Саппорта</h1>
+            <div class="status" id="status">Не подключено</div>
+        </div>
+        
+        <div class="config">
+            <div class="config-group">
+                <label>Order ID</label>
+                <input type="text" id="orderId" placeholder="Введите ID заказа">
+            </div>
+            <div class="config-group">
+                <label>Email</label>
+                <input type="email" id="email" placeholder="Введите email">
+            </div>
+            <div class="config-group">
+                <button id="connectBtn">Подключиться</button>
+            </div>
+        </div>
+        
+        <div class="messages" id="messages"></div>
+        
+        <div class="input-area">
+            <input type="text" id="messageInput" placeholder="Введите сообщение..." disabled>
+            <button id="sendBtn" disabled>Отправить</button>
+        </div>
+        
+        <div class="logs" id="logs"></div>
+    </div>
+
+    <script>
+        let socket = null;
+        let connected = false;
+        
+        function log(message, type = 'info') {
+            const logs = document.getElementById('logs');
+            const entry = document.createElement('div');
+            entry.className = `log-entry ${type}`;
+            const time = new Date().toLocaleTimeString();
+            entry.textContent = `[${time}] ${message}`;
+            logs.appendChild(entry);
+            logs.scrollTop = logs.scrollHeight;
+        }
+        
+        function addMessage(text, type = 'system', sender = '', time = null) {
+            const messages = document.getElementById('messages');
+            const msg = document.createElement('div');
+            msg.className = `message ${type}`;
+            
+            if (type !== 'system') {
+                const header = document.createElement('div');
+                header.className = 'message-header';
+                header.textContent = sender;
+                msg.appendChild(header);
+            }
+            
+            const textDiv = document.createElement('div');
+            textDiv.className = 'message-text';
+            textDiv.textContent = text;
+            msg.appendChild(textDiv);
+            
+            if (time) {
+                const timeDiv = document.createElement('div');
+                timeDiv.className = 'message-time';
+                timeDiv.textContent = new Date(time).toLocaleTimeString();
+                msg.appendChild(timeDiv);
+            }
+            
+            messages.appendChild(msg);
+            messages.scrollTop = messages.scrollHeight;
+        }
+        
+        function updateStatus(isConnected) {
+            connected = isConnected;
+            const status = document.getElementById('status');
+            const connectBtn = document.getElementById('connectBtn');
+            const messageInput = document.getElementById('messageInput');
+            const sendBtn = document.getElementById('sendBtn');
+            
+            if (isConnected) {
+                status.textContent = 'Подключено';
+                status.className = 'status connected';
+                connectBtn.textContent = 'Отключиться';
+                messageInput.disabled = false;
+                sendBtn.disabled = false;
+            } else {
+                status.textContent = 'Не подключено';
+                status.className = 'status disconnected';
+                connectBtn.textContent = 'Подключиться';
+                messageInput.disabled = true;
+                sendBtn.disabled = true;
+            }
+        }
+        
+        function connect() {
+            console.log('Connect function called');
+            log('Функция connect вызвана', 'info');
+            
+            if (connected) {
+                disconnect();
+                return;
+            }
+            
+            const orderId = document.getElementById('orderId').value.trim();
+            const email = document.getElementById('email').value.trim();
+            
+            console.log('Order ID:', orderId, 'Email:', email);
+            
+            if (!orderId || !email) {
+                log('Ошибка: Order ID и Email обязательны', 'error');
+                alert('Пожалуйста, заполните Order ID и Email');
+                return;
+            }
+            
+            log('Подключение к серверу...', 'info');
+            socket = io('http://localhost:3001');
+            
+            socket.on('connect', () => {
+                log('✅ Подключено к серверу', 'success');
+                log(`Socket ID: ${socket.id}`, 'info');
+                
+                socket.emit('user:join', { orderId, email });
+                log(`Присоединение к чату заказа ${orderId}`, 'info');
+            });
+            
+            socket.on('chat:joined', (data) => {
+                log('✅ Успешно присоединились к чату', 'success');
+                updateStatus(true);
+                addMessage('Вы присоединились к чату', 'system');
+                
+                if (data.messages && data.messages.length > 0) {
+                    log(`Загружено ${data.messages.length} сообщений из истории`, 'info');
+                    data.messages.forEach(msg => {
+                        addMessage(
+                            msg.message,
+                            msg.isFromUser ? 'user' : 'agent',
+                            msg.isFromUser ? 'Вы' : (msg.agent?.name || 'Агент'),
+                            msg.createdAt
+                        );
+                    });
+                }
+            });
+            
+            socket.on('message:sent', (data) => {
+                log('✅ Сообщение отправлено', 'success');
+            });
+            
+            socket.on('agent:message', (data) => {
+                log('📨 Получено сообщение от агента', 'success');
+                addMessage(
+                    data.message,
+                    'agent',
+                    data.agent?.name || 'Агент',
+                    data.timestamp
+                );
+            });
+            
+            socket.on('error', (error) => {
+                log(`❌ Ошибка: ${error.message || error}`, 'error');
+                addMessage(`Ошибка: ${error.message || error}`, 'system');
+            });
+            
+            socket.on('connect_error', (error) => {
+                log(`❌ Ошибка подключения: ${error.message}`, 'error');
+                alert('Не удалось подключиться к серверу. Проверьте что сервер запущен.');
+            });
+            
+            socket.on('disconnect', () => {
+                log('🔌 Отключено от сервера', 'info');
+                updateStatus(false);
+                addMessage('Вы отключились от чата', 'system');
+            });
+        }
+        
+        function disconnect() {
+            if (socket) {
+                socket.disconnect();
+                socket = null;
+            }
+            updateStatus(false);
+        }
+        
+        function sendMessage() {
+            if (!connected || !socket) return;
+            
+            const input = document.getElementById('messageInput');
+            const message = input.value.trim();
+            
+            if (!message) return;
+            
+            log(`📤 Отправка сообщения: ${message}`, 'info');
+            socket.emit('user:message', { message });
+            
+            addMessage(message, 'user', 'Вы', new Date().toISOString());
+            input.value = '';
+        }
+        
+        // Инициализация после загрузки DOM
+        function init() {
+            // Обработчики событий
+            document.getElementById('connectBtn').addEventListener('click', connect);
+            document.getElementById('sendBtn').addEventListener('click', sendMessage);
+            
+            // Enter для отправки
+            document.getElementById('messageInput').addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    sendMessage();
+                }
+            });
+            
+            log('Готов к тестированию', 'success');
+        }
+        
+        // Запуск после загрузки DOM
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', init);
+        } else {
+            init();
+        }
+    </script>
+</body>
+</html>

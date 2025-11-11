@@ -15,6 +15,7 @@ import ordersRouter from './routes/orders';
 import promoRouter from './routes/promo';
 import supportRouter from './routes/support';
 import authRouter from './routes/auth';
+import visitsRouter from './routes/visits';
 
 // Load environment variables
 dotenv.config();
@@ -62,6 +63,7 @@ app.use('/api/auth', authRouter);
 app.use('/api/orders', ordersRouter);
 app.use('/api/promo', promoRouter);
 app.use('/api/support', supportRouter);
+app.use('/api/visits', visitsRouter);
 
 // Error handling middleware
 app.use((err: any, req: express.Request, res: express.Response, next: express.NextFunction) => {

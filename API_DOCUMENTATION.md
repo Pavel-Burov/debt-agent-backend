@@ -2,8 +2,10 @@
 
 ## Base URL
 ```
-http://localhost:3001/api
+HTTP API: http://localhost:3001/api
+WebSocket: http://localhost:3001
 ```
+
 
 ## Authentication
 В текущей MVP версии аутентификация не требуется. В продакшене рекомендуется добавить API ключи или JWT токены.
@@ -185,6 +187,180 @@ http://localhost:3001/api
 }
 ```
 
+## Visits API
+
+### Send Visit Notification
+Отправка уведомления о посещении сайта в Telegram канал.
+
+**Endpoint:** `POST /visits/notify`
+
+**Request Body (все поля опциональны):**
+```json
+{
+  "page": "/pricing",
+  "referrer": "https://google.com",
+  "userAgent": "Mozilla/5.0..."
+}
+```
+
+**Response:**
+```json
+{
+  "success": true,
+  "message": "Visit notification sent"
+}
+```
+
+**Примечания:**
+- IP адрес определяется автоматически на сервере
+- Геолокация (страна и регион) определяется по IP
+- Все поля в запросе опциональны
+- Если referrer не указан, используется заголовок `Referer` из HTTP запроса
+- Уведомление отправляется в отдельный Telegram канал (TELEGRAM_VISITS_CHAT_ID)
+
+**Формат уведомления в Telegram:**
+```
+👁️ Новое посещение сайта
+
+🇺🇸 Страна: US
+📍 Штат: California
+📄 Страница: /pricing
+🔗 Referrer: https://google.com
+🕐 Время: 11.11.2025, 15:30:45
+```
+
+**Примеры интеграции на фронтенде:**
+
+**Vanilla JavaScript:**
+```javascript
+// При загрузке страницы
+window.addEventListener('load', async () => {
+    try {
+        await fetch('http://localhost:3001/api/visits/notify', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                page: window.location.pathname,
+                referrer: document.referrer,
+                userAgent: navigator.userAgent
+            })
+        });
+    } catch (error) {
+        console.error('Error tracking visit:', error);
+    }
+});
+```
+
+**React:**
+```jsx
+import { useEffect } from 'react';
+
+function VisitTracker() {
+    useEffect(() => {
+        const trackVisit = async () => {
+            try {
+                await fetch('http://localhost:3001/api/visits/notify', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        page: window.location.pathname,
+                        referrer: document.referrer
+                    })
+                });
+            } catch (error) {
+                console.error('Error tracking visit:', error);
+            }
+        };
+
+        trackVisit();
+    }, []);
+
+    return null;
+}
+
+export default VisitTracker;
+```
+
+**Next.js (App Router):**
+```typescript
+// app/components/VisitTracker.tsx
+'use client';
+
+import { useEffect } from 'react';
+import { usePathname } from 'next/navigation';
+
+export default function VisitTracker() {
+    const pathname = usePathname();
+
+    useEffect(() => {
+        fetch('http://localhost:3001/api/visits/notify', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                page: pathname,
+                referrer: document.referrer
+            })
+        }).catch(console.error);
+    }, [pathname]);
+
+    return null;
+}
+
+// app/layout.tsx
+import VisitTracker from './components/VisitTracker';
+
+export default function RootLayout({ children }) {
+    return (
+        <html>
+            <body>
+                <VisitTracker />
+                {children}
+            </body>
+        </html>
+    );
+}
+```
+
+**Vue.js:**
+```vue
+<template>
+  <div></div>
+</template>
+
+<script>
+export default {
+  name: 'VisitTracker',
+  mounted() {
+    this.trackVisit();
+  },
+  methods: {
+    async trackVisit() {
+      try {
+        await fetch('http://localhost:3001/api/visits/notify', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            page: window.location.pathname,
+            referrer: document.referrer
+          })
+        });
+      } catch (error) {
+        console.error('Error tracking visit:', error);
+      }
+    }
+  }
+}
+</script>
+```
+
 ## Promo Codes API
 
 ### Validate Promo Code
@@ -364,17 +540,32 @@ http://localhost:3001/api
 
 Система автоматически отправляет уведомления в Telegram при:
 
-1. **Использовании промокода** - в промо чат
-2. **Создании заказа** - в общий чат
-3. **Оплате заказа** - в общий чат
-4. **Отмене заказа** - в общий чат
+1. **Использовании промокода** - в промо чат (TELEGRAM_PROMO_CHAT_ID)
+2. **Создании заказа** - в общий чат (TELEGRAM_GENERAL_CHAT_ID)
+3. **Оплате заказа** - в общий чат (TELEGRAM_GENERAL_CHAT_ID)
+4. **Отмене заказа** - в общий чат (TELEGRAM_GENERAL_CHAT_ID)
+5. **Посещении сайта** - в канал посещений (TELEGRAM_VISITS_CHAT_ID)
 
-Формат уведомлений включает:
+### Формат уведомлений о заказах:
 - Email пользователя
 - Сумму заказа
 - Промокод (если использован)
 - Страну пользователя
 - ID заказа
+
+### Формат уведомлений о посещениях:
+- Страна и регион посетителя
+- URL страницы
+- Источник перехода (referrer)
+- Время посещения
+
+### Настройка каналов в .env:
+```env
+TELEGRAM_BOT_TOKEN=your_telegram_bot_token
+TELEGRAM_PROMO_CHAT_ID=your_promo_chat_id
+TELEGRAM_GENERAL_CHAT_ID=your_general_chat_id
+TELEGRAM_VISITS_CHAT_ID=your_visits_chat_id
+```
 
 ## Authentication API
 
@@ -725,6 +916,36 @@ socket.on('connect_error', (error) => {
 </html>
 ```
 
+## Environment Variables
+
+### Required Variables
+```env
+PORT=3001
+DATABASE_URL="postgresql://username:password@localhost:5432/debt_cancellation"
+TELEGRAM_BOT_TOKEN=your_telegram_bot_token
+JWT_SECRET=your_jwt_secret_key_here
+```
+
+### Optional Variables
+```env
+# Telegram Channels
+TELEGRAM_PROMO_CHAT_ID=your_promo_chat_id
+TELEGRAM_GENERAL_CHAT_ID=your_general_chat_id
+TELEGRAM_VISITS_CHAT_ID=your_visits_chat_id
+
+# JWT Configuration
+JWT_EXPIRES_IN=24h
+
+# Frontend Configuration
+FRONTEND_URL=http://localhost:3000
+
+# Environment
+NODE_ENV=development
+
+# Payment
+PAYMENT_WEBHOOK_SECRET=your_payment_webhook_secret
+```
+
 ## CORS Configuration
 
 Для работы с фронтенд приложениями настройте переменную окружения:
@@ -759,13 +980,49 @@ powershell -ExecutionPolicy Bypass -File test-promo.ps1
 powershell -ExecutionPolicy Bypass -File get-token.ps1
 ```
 
+### Visits API Testing
+```bash
+# Тест через curl
+curl -X POST http://localhost:3001/api/visits/notify \
+  -H "Content-Type: application/json" \
+  -d "{\"page\": \"/test\", \"referrer\": \"https://google.com\"}"
+
+# Или откройте в браузере
+http://localhost:3001/visit-tracker-example.html
+```
+
 ### WebSocket Testing
 Откройте в браузере тестовую страницу:
 ```
-http://localhost:3003/chat-test.html
+# Минимальный тест с подробными логами (рекомендуется)
+http://localhost:3001/test-support-minimal.html
+
+# Полный интерфейс чата
+http://localhost:3001/test-support-chat.html
+
+# Простой тест кнопки
+http://localhost:3001/test-button.html
+```
+
+Или используйте Node.js скрипты:
+```bash
+# Простой тест
+node test-support-simple.js <ORDER_ID> <EMAIL>
+
+# Полный тест с агентом
+node test-support-websocket.js
 ```
 
 ### Health Check
 ```bash
-curl http://localhost:3003/health
+curl http://localhost:3001/health
+```
+
+**Response:**
+```json
+{
+  "status": "OK",
+  "timestamp": "2025-11-11T12:00:00.000Z",
+  "service": "debt-cancellation-backend"
+}
 ```

@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Минимальный тест WebSocket</title>
+    <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 600px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .box {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        input, button {
+            width: 100%;
+            padding: 10px;
+            margin: 5px 0;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        button {
+            background: #4CAF50;
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        button:hover {
+            background: #45a049;
+        }
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        #log {
+            background: #1a1a1a;
+            color: #0f0;
+            padding: 15px;
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 12px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        .log-line {
+            margin: 2px 0;
+        }
+        .error { color: #f44; }
+        .success { color: #0f0; }
+        .info { color: #4af; }
+    </style>
+</head>
+<body>
+    <h1>🧪 Минимальный тест WebSocket</h1>
+    
+    <div class="box">
+        <h3>Настройки подключения</h3>
+        <input type="text" id="orderId" placeholder="Order ID" value="">
+        <input type="email" id="email" placeholder="Email" value="">
+        <button id="connectBtn">Подключиться</button>
+    </div>
+    
+    <div class="box">
+        <h3>Отправка сообщения</h3>
+        <input type="text" id="messageInput" placeholder="Введите сообщение..." disabled>
+        <button id="sendBtn" disabled>Отправить</button>
+    </div>
+    
+    <div class="box">
+        <h3>Лог событий</h3>
+        <div id="log"></div>
+    </div>
+
+    <script>
+        let socket = null;
+        let connected = false;
+
+        function addLog(msg, type = 'info') {
+            const log = document.getElementById('log');
+            const line = document.createElement('div');
+            line.className = `log-line ${type}`;
+            const time = new Date().toLocaleTimeString();
+            line.textContent = `[${time}] ${msg}`;
+            log.appendChild(line);
+            log.scrollTop = log.scrollHeight;
+            console.log(msg);
+        }
+
+        function updateUI(isConnected) {
+            connected = isConnected;
+            const connectBtn = document.getElementById('connectBtn');
+            const messageInput = document.getElementById('messageInput');
+            const sendBtn = document.getElementById('sendBtn');
+
+            if (isConnected) {
+                connectBtn.textContent = 'Отключиться';
+                connectBtn.style.background = '#f44336';
+                messageInput.disabled = false;
+                sendBtn.disabled = false;
+            } else {
+                connectBtn.textContent = 'Подключиться';
+                connectBtn.style.background = '#4CAF50';
+                messageInput.disabled = true;
+                sendBtn.disabled = true;
+            }
+        }
+
+        function connect() {
+            addLog('🔘 Кнопка "Подключиться" нажата', 'info');
+
+            if (connected) {
+                addLog('Отключение...', 'info');
+                if (socket) {
+                    socket.disconnect();
+                }
+                updateUI(false);
+                return;
+            }
+
+            const orderId = document.getElementById('orderId').value.trim();
+            const email = document.getElementById('email').value.trim();
+
+            addLog(`Order ID: "${orderId}", Email: "${email}"`, 'info');
+
+            if (!orderId || !email) {
+                addLog('❌ Ошибка: Заполните Order ID и Email', 'error');
+                alert('Пожалуйста, заполните Order ID и Email');
+                return;
+            }
+
+            addLog('🔌 Подключение к серверу...', 'info');
+            socket = io('http://localhost:3001');
+
+            socket.on('connect', () => {
+                addLog(`✅ Подключено! Socket ID: ${socket.id}`, 'success');
+                addLog('📤 Отправка user:join...', 'info');
+                socket.emit('user:join', { orderId, email });
+            });
+
+            socket.on('chat:joined', (data) => {
+                addLog('✅ Присоединились к чату!', 'success');
+                addLog(`История: ${data.messages?.length || 0} сообщений`, 'info');
+                updateUI(true);
+            });
+
+            socket.on('message:sent', (data) => {
+                addLog('✅ Сообщение отправлено', 'success');
+            });
+
+            socket.on('agent:message', (data) => {
+                addLog(`📨 Агент: ${data.message}`, 'success');
+            });
+
+            socket.on('error', (error) => {
+                addLog(`❌ Ошибка: ${error.message || error}`, 'error');
+            });
+
+            socket.on('connect_error', (error) => {
+                addLog(`❌ Ошибка подключения: ${error.message}`, 'error');
+                addLog('💡 Проверьте что сервер запущен на localhost:3001', 'info');
+            });
+
+            socket.on('disconnect', () => {
+                addLog('🔌 Отключено', 'info');
+                updateUI(false);
+            });
+        }
+
+        function sendMessage() {
+            const input = document.getElementById('messageInput');
+            const message = input.value.trim();
+
+            if (!message) {
+                addLog('❌ Введите сообщение', 'error');
+                return;
+            }
+
+            addLog(`📤 Отправка: "${message}"`, 'info');
+            socket.emit('user:message', { message });
+            input.value = '';
+        }
+
+        // Инициализация
+        document.addEventListener('DOMContentLoaded', () => {
+            addLog('✅ Страница загружена', 'success');
+            addLog('💡 Введите Order ID и Email, затем нажмите "Подключиться"', 'info');
+
+            document.getElementById('connectBtn').addEventListener('click', () => {
+                addLog('🖱️ Клик по кнопке "Подключиться"', 'info');
+                connect();
+            });
+
+            document.getElementById('sendBtn').addEventListener('click', () => {
+                addLog('🖱️ Клик по кнопке "Отправить"', 'info');
+                sendMessage();
+            });
+
+            document.getElementById('messageInput').addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    sendMessage();
+                }
+            });
+
+            addLog('✅ Обработчики событий установлены', 'success');
+        });
+    </script>
+</body>
+</html>

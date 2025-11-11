@@ -46,7 +46,7 @@ export interface SupportChatMessage {
 
 export interface TelegramNotificationData {
   orderId: string;
-  type: 'PROMO_USED' | 'ORDER_CREATED' | 'ORDER_PAID' | 'ORDER_CANCELLED';
+  type: 'PROMO_USED' | 'ORDER_CREATED' | 'ORDER_PAID' | 'ORDER_CANCELLED' | 'SITE_VISIT';
   orderData: {
     email: string;
     phone?: string;
@@ -55,4 +55,10 @@ export interface TelegramNotificationData {
     country?: string;
     state?: string;
   };
+}
+
+export interface VisitNotificationRequest {
+  page?: string;
+  referrer?: string;
+  userAgent?: string;
 }
