@@ -25,12 +25,10 @@ const telegramService = new TelegramService();
  *               referrer:
  *                 type: string
  *                 description: Источник перехода
- *               userAgent:
- *                 type: string
- *                 description: User Agent браузера
  *           example:
  *             page: "/pricing"
  *             referrer: "https://google.com"
+ *     description: User-Agent автоматически извлекается из HTTP-заголовков запроса
  *     responses:
  *       200:
  *         description: Уведомление отправлено
@@ -48,13 +46,18 @@ const telegramService = new TelegramService();
  */
 router.post('/notify', async (req, res) => {
   try {
-    const { page, referrer, userAgent } = req.body as VisitNotificationRequest;
+    const { page, referrer } = req.body as VisitNotificationRequest;
+    
+    // Получаем User-Agent из HTTP-заголовков входящего запроса
+    // Если заголовок отсутствует, используем "unknown"
+    const userAgent = req.get('user-agent') || 'unknown';
     
     // Получаем IP и геолокацию
     const clientIP = GeoService.getClientIP(req);
     const geoData = GeoService.getGeoData(clientIP);
     
     // Формируем данные для уведомления
+    // userAgent добавляется в данные, которые будут отправлены на внешний сервис (Telegram)
     const notificationData = {
       orderId: `visit-${Date.now()}`,
       type: 'SITE_VISIT' as const,
@@ -63,7 +66,9 @@ router.post('/notify', async (req, res) => {
         phone: referrer || req.headers.referer || 'Прямой переход',
         country: geoData?.country,
         state: geoData?.region
-      }
+      },
+      clientIP,
+      userAgent // User-Agent передается в body запроса к внешнему сервису
     };
 
     // Отправляем уведомление в Telegram

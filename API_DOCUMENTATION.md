@@ -198,8 +198,7 @@ WebSocket: http://localhost:3001
 ```json
 {
   "page": "/pricing",
-  "referrer": "https://google.com",
-  "userAgent": "Mozilla/5.0..."
+  "referrer": "https://google.com"
 }
 ```
 
@@ -214,6 +213,7 @@ WebSocket: http://localhost:3001
 **Примечания:**
 - IP адрес определяется автоматически на сервере
 - Геолокация (страна и регион) определяется по IP
+- **User-Agent автоматически извлекается из HTTP-заголовков запроса** (не нужно передавать в body)
 - Все поля в запросе опциональны
 - Если referrer не указан, используется заголовок `Referer` из HTTP запроса
 - Уведомление отправляется в отдельный Telegram канал (TELEGRAM_VISITS_CHAT_ID)
@@ -222,10 +222,12 @@ WebSocket: http://localhost:3001
 ```
 👁️ Новое посещение сайта
 
+🌐 IP: 192.168.1.1
 🇺🇸 Страна: US
 📍 Штат: California
 📄 Страница: /pricing
 🔗 Referrer: https://google.com
+🖥️ User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36...
 🕐 Время: 11.11.2025, 15:30:45
 ```
 
@@ -243,8 +245,8 @@ window.addEventListener('load', async () => {
             },
             body: JSON.stringify({
                 page: window.location.pathname,
-                referrer: document.referrer,
-                userAgent: navigator.userAgent
+                referrer: document.referrer
+                // User-Agent автоматически берется из HTTP-заголовков на бэкенде
             })
         });
     } catch (error) {

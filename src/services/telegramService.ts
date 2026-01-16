@@ -100,10 +100,12 @@ export class TelegramService {
 
       case 'SITE_VISIT':
         return `👁️ <b>Новое посещение сайта</b>\n\n` +
+               `🌐 IP: <code>${data.clientIP || 'Неизвестно'}</code>\n` +
                `${countryFlag} Страна: ${orderData.country || 'Неизвестно'}\n` +
                `${orderData.state ? `📍 Штат: ${orderData.state}\n` : ''}` +
                `${orderData.email ? `📄 Страница: ${orderData.email}\n` : ''}` +
                `${orderData.phone ? `🔗 Referrer: ${orderData.phone}\n` : ''}` +
+               `${data.userAgent ? `🖥️ User-Agent: <code>${data.userAgent}</code>\n` : ''}` +
                `🕐 Время: ${new Date().toLocaleString('ru-RU', { timeZone: 'Europe/Moscow' })}`;
 
       default:

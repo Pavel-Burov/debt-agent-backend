@@ -24,6 +24,9 @@ const app = express();
 const server = createServer(app);
 const PORT = process.env.PORT || 3001;
 
+// Trust proxy for Cloudflare
+app.set('trust proxy', true);
+
 // Initialize WebSocket service
 const wsService = new WebSocketService(server);
 

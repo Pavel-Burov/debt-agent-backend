@@ -55,10 +55,11 @@ export interface TelegramNotificationData {
     country?: string;
     state?: string;
   };
+  clientIP?: string;
+  userAgent?: string; // User-Agent пользователя для отправки на внешний сервис
 }
 
 export interface VisitNotificationRequest {
   page?: string;
   referrer?: string;
-  userAgent?: string;
 }

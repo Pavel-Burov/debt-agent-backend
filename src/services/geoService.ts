@@ -27,10 +27,23 @@ export class GeoService {
   }
 
   static getClientIP(req: any): string {
-    return req.headers['x-forwarded-for'] || 
-           req.connection.remoteAddress || 
-           req.socket.remoteAddress ||
-           (req.connection.socket ? req.connection.socket.remoteAddress : null) ||
+    // Приоритет 1: Cloudflare заголовок (самый надёжный)
+    const cfIP = req.headers['cf-connecting-ip'];
+    if (cfIP) return Array.isArray(cfIP) ? cfIP[0] : cfIP;
+    
+    // Приоритет 2: X-Forwarded-For (первый IP в цепочке)
+    const xForwardedFor = req.headers['x-forwarded-for'];
+    if (xForwardedFor) {
+      const ips = Array.isArray(xForwardedFor) ? xForwardedFor[0] : xForwardedFor;
+      return ips.split(',')[0].trim();
+    }
+    
+    // Приоритет 3: req.ip (работает после trust proxy)
+    if (req.ip) return req.ip;
+    
+    // Fallback: прямое соединение
+    return req.connection?.remoteAddress || 
+           req.socket?.remoteAddress ||
            '127.0.0.1';
   }
 }
